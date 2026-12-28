@@ -4,9 +4,19 @@ from functools import wraps
 from flask import Flask, request, redirect, url_for, render_template, flash, session
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-badal-dena")
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "students.db")
+
+FIELDS = ["roll_no", "name", "father_name", "mother_name", "class_name", "address"]
+LABELS = {
+    "roll_no": "Roll Number",
+    "name": "Full Name",
+    "father_name": "Father's Name",
+    "mother_name": "Mother's Name",
+    "class_name": "Class",
+    "address": "Address",
+}
 
 
 def get_db():
@@ -22,40 +32,35 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             roll_no TEXT UNIQUE NOT NULL,
             name TEXT NOT NULL,
-            class_name TEXT,
-            phone TEXT
+            father_name TEXT NOT NULL,
+            mother_name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            address TEXT NOT NULL
         )
     """)
     conn.commit()
     conn.close()
 
 
-def validate_student(form):
-    errors = []
-    roll_no = form.get("roll_no", "").strip()
-    name = form.get("name", "").strip()
-    phone = form.get("phone", "").strip()
+def get_form_data(form):
+    return {f: form.get(f, "").strip() for f in FIELDS}
 
-    if not roll_no:
-        errors.append("Roll number zaroori hai.")
-    if not name:
-        errors.append("Naam zaroori hai.")
-    if phone and not phone.isdigit():
-        errors.append("Phone mein sirf numbers hone chahiye.")
-    return errors
+
+def validate_student(data):
+    return [f"{LABELS[f]} is required." for f in FIELDS if not data[f]]
 
 
 def login_required(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
         if not session.get("admin"):
-            flash("Pehle admin login karo.", "error")
+            flash("Please log in as admin first.", "error")
             return redirect(url_for("admin_login"))
         return f(*args, **kwargs)
     return wrapper
 
 
-# ================= PUBLIC (sab ke liye) =================
+# ================= PUBLIC =================
 
 @app.route("/")
 def check():
@@ -78,18 +83,18 @@ def admin_login():
         if request.form.get("password") == ADMIN_PASSWORD:
             session["admin"] = True
             return redirect(url_for("admin_list"))
-        flash("Password galat hai.", "error")
+        flash("Incorrect password.", "error")
     return render_template("login.html")
 
 
 @app.route("/admin/logout")
 def admin_logout():
     session.pop("admin", None)
-    flash("Logout ho gaye.", "success")
+    flash("You have been logged out.", "success")
     return redirect(url_for("check"))
 
 
-# ================= ADMIN (login zaroori) =================
+# ================= ADMIN (login required) =================
 
 @app.route("/admin")
 @login_required
@@ -100,39 +105,40 @@ def admin_list():
         "SELECT * FROM students WHERE name LIKE ? OR roll_no LIKE ? ORDER BY roll_no",
         (f"%{q}%", f"%{q}%"),
     ).fetchall()
+    total = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
     conn.close()
-    return render_template("index.html", students=students, q=q)
+    return render_template("index.html", students=students, total=total, q=q)
 
 
 @app.route("/add", methods=["GET", "POST"])
 @login_required
 def add_student():
     if request.method == "POST":
-        errors = validate_student(request.form)
+        data = get_form_data(request.form)
+        errors = validate_student(data)
         if not errors:
             conn = get_db()
             try:
                 conn.execute(
-                    "INSERT INTO students (roll_no, name, class_name, phone) VALUES (?, ?, ?, ?)",
-                    (request.form["roll_no"].strip(), request.form["name"].strip(),
-                     request.form.get("class_name", "").strip(),
-                     request.form.get("phone", "").strip()),
+                    "INSERT INTO students (roll_no, name, father_name, mother_name, class_name, address) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    [data[f] for f in FIELDS],
                 )
                 conn.commit()
-                flash("Student add ho gaya!", "success")
+                flash("Student added successfully.", "success")
                 return redirect(url_for("admin_list"))
             except sqlite3.IntegrityError:
-                errors.append("Ye roll number pehle se maujood hai.")
+                errors.append("This roll number already exists.")
             finally:
                 conn.close()
 
         for e in errors:
             flash(e, "error")
-        return render_template("form.html", student=request.form,
-                               title="Naya Student Add Karo", action=url_for("add_student"))
+        return render_template("form.html", student=data,
+                               title="Add New Student", action=url_for("add_student"))
 
     return render_template("form.html", student={},
-                           title="Naya Student Add Karo", action=url_for("add_student"))
+                           title="Add New Student", action=url_for("add_student"))
 
 
 @app.route("/edit/<int:student_id>", methods=["GET", "POST"])
@@ -143,37 +149,37 @@ def edit_student(student_id):
 
     if student is None:
         conn.close()
-        flash("Student nahi mila.", "error")
+        flash("Student not found.", "error")
         return redirect(url_for("admin_list"))
 
+    action = url_for("edit_student", student_id=student_id)
+
     if request.method == "POST":
-        errors = validate_student(request.form)
+        data = get_form_data(request.form)
+        errors = validate_student(data)
         if not errors:
             try:
                 conn.execute(
-                    "UPDATE students SET roll_no = ?, name = ?, class_name = ?, phone = ? WHERE id = ?",
-                    (request.form["roll_no"].strip(), request.form["name"].strip(),
-                     request.form.get("class_name", "").strip(),
-                     request.form.get("phone", "").strip(), student_id),
+                    "UPDATE students SET roll_no = ?, name = ?, father_name = ?, "
+                    "mother_name = ?, class_name = ?, address = ? WHERE id = ?",
+                    [data[f] for f in FIELDS] + [student_id],
                 )
                 conn.commit()
                 conn.close()
-                flash("Student update ho gaya!", "success")
+                flash("Student updated successfully.", "success")
                 return redirect(url_for("admin_list"))
             except sqlite3.IntegrityError:
-                errors.append("Ye roll number kisi aur student ka hai.")
+                errors.append("This roll number belongs to another student.")
 
         conn.close()
         for e in errors:
             flash(e, "error")
-        return render_template("form.html", student=request.form,
-                               title="Student Edit Karo",
-                               action=url_for("edit_student", student_id=student_id))
+        return render_template("form.html", student=data,
+                               title="Edit Student", action=action)
 
     conn.close()
     return render_template("form.html", student=student,
-                           title="Student Edit Karo",
-                           action=url_for("edit_student", student_id=student_id))
+                           title="Edit Student", action=action)
 
 
 @app.route("/delete/<int:student_id>", methods=["POST"])
@@ -183,11 +189,11 @@ def delete_student(student_id):
     conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
     conn.commit()
     conn.close()
-    flash("Student delete ho gaya.", "success")
+    flash("Student deleted.", "success")
     return redirect(url_for("admin_list"))
 
 
-# Ye line deploy par bhi chalegi (sirf local nahi)
+# Runs on both local and Render
 init_db()
 
 if __name__ == "__main__":

@@ -1,54 +1,52 @@
 {% extends "base.html" %}
 
+{% block title %}Students{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-  <h2 class="page-title mb-0">Students ki List</h2>
-  <a href="{{ url_for('add_student') }}" class="btn btn-gradient px-4">+ Naya Student</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="page-title mb-1">Student Records</h2>
+    <p class="page-subtitle mb-0">Manage all student details</p>
+  </div>
+  <a href="{{ url_for('add_student') }}" class="btn btn-brand px-4">+ Add Student</a>
 </div>
 
-<!-- Stats cards -->
 <div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="stat-card stat-blue">
-      <div class="small opacity-75">Total Students (is search mein)</div>
+  <div class="col-md-6">
+    <div class="stat-card stat-1">
+      <div class="small opacity-75">Total Students</div>
+      <div class="fs-2 fw-bold">{{ total }}</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="stat-card stat-3">
+      <div class="small opacity-75">Showing</div>
       <div class="fs-2 fw-bold">{{ students|length }}</div>
     </div>
   </div>
-  <div class="col-md-4">
-    <div class="stat-card stat-pink">
-      <div class="small opacity-75">Search</div>
-      <div class="fs-5 fw-bold">{{ q if q else 'Sab students' }}</div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="stat-card stat-green">
-      <div class="small opacity-75">Aaj ki date</div>
-      <div class="fs-5 fw-bold" id="today"></div>
-    </div>
-  </div>
 </div>
 
-<!-- Search -->
 <form method="get" class="row g-2 mb-4">
   <div class="col-md-10">
     <input type="text" name="q" value="{{ q }}" class="form-control form-control-lg"
-           placeholder="Naam ya roll number se search karo...">
+           placeholder="Search by name or roll number">
   </div>
   <div class="col-md-2 d-grid">
-    <button class="btn btn-primary btn-lg">🔍 Search</button>
+    <button class="btn btn-brand btn-lg">Search</button>
   </div>
 </form>
 
-<!-- Table -->
 <div class="table-responsive">
-  <table class="table table-hover align-middle shadow-sm rounded overflow-hidden">
+  <table class="table table-hover align-middle mb-0">
     <thead>
       <tr>
         <th>Roll No</th>
-        <th>Naam</th>
+        <th>Full Name</th>
         <th>Class</th>
-        <th>Phone</th>
-        <th class="text-center">Action</th>
+        <th>Father's Name</th>
+        <th>Mother's Name</th>
+        <th>Address</th>
+        <th class="text-center">Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -56,28 +54,25 @@
       <tr>
         <td><span class="badge bg-primary fs-6">{{ s['roll_no'] }}</span></td>
         <td class="fw-semibold">{{ s['name'] }}</td>
-        <td>{{ s['class_name'] or '-' }}</td>
-        <td>{{ s['phone'] or '-' }}</td>
-        <td class="text-center">
+        <td>{{ s['class_name'] }}</td>
+        <td>{{ s['father_name'] }}</td>
+        <td>{{ s['mother_name'] }}</td>
+        <td class="address-cell text-truncate" title="{{ s['address'] }}">{{ s['address'] }}</td>
+        <td class="text-center text-nowrap">
           <a href="{{ url_for('edit_student', student_id=s['id']) }}"
-             class="btn btn-sm btn-warning">✏️ Edit</a>
+             class="btn btn-sm btn-outline-primary">Edit</a>
           <form method="post" action="{{ url_for('delete_student', student_id=s['id']) }}"
-                class="d-inline" onsubmit="return confirm('Delete karna hai?')">
-            <button class="btn btn-sm btn-danger">🗑️ Delete</button>
+                class="d-inline" onsubmit="return confirm('Delete this student?')">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
           </form>
         </td>
       </tr>
       {% else %}
       <tr>
-        <td colspan="5" class="text-center text-muted py-4">Koi student nahi mila.</td>
+        <td colspan="7" class="text-center text-muted py-5">No students found.</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-
-<script>
-  document.getElementById("today").textContent =
-    new Date().toLocaleDateString("hi-IN", { day: "numeric", month: "long", year: "numeric" });
-</script>
 {% endblock %}

@@ -3,38 +3,37 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
+{% set fields = [
+    ("roll_no", "Roll Number", "e.g. 101"),
+    ("name", "Full Name", "Student's full name"),
+    ("class_name", "Class", "e.g. 10-A"),
+    ("father_name", "Father's Name", "Father's full name"),
+    ("mother_name", "Mother's Name", "Mother's full name"),
+    ("address", "Address", "Full address"),
+] %}
+
 <div class="row justify-content-center">
-  <div class="col-lg-7">
-    <h2 class="page-title mb-4">{{ title }}</h2>
+  <div class="col-lg-9">
+    <h2 class="page-title mb-1">{{ title }}</h2>
+    <p class="page-subtitle mb-4">All fields are required.</p>
 
-    <form method="post" action="{{ action }}" class="row g-3">
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">Roll Number *</label>
-        <input type="text" name="roll_no" class="form-control form-control-lg"
-               value="{{ student['roll_no'] or '' }}" placeholder="e.g. 101" required>
-      </div>
+    <form method="post" action="{{ action }}" class="row g-4">
+      {% for key, label, placeholder in fields %}
+        <div class="{{ 'col-12' if key == 'address' else 'col-md-6' }}">
+          <label class="form-label fw-semibold">{{ label }}</label>
+          {% if key == 'address' %}
+            <textarea name="address" rows="3" class="form-control form-control-lg"
+                      placeholder="{{ placeholder }}">{{ student[key] or '' }}</textarea>
+          {% else %}
+            <input type="text" name="{{ key }}" class="form-control form-control-lg"
+                   value="{{ student[key] or '' }}" placeholder="{{ placeholder }}">
+          {% endif %}
+        </div>
+      {% endfor %}
 
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">Naam *</label>
-        <input type="text" name="name" class="form-control form-control-lg"
-               value="{{ student['name'] or '' }}" placeholder="Student ka naam" required>
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">Class</label>
-        <input type="text" name="class_name" class="form-control form-control-lg"
-               value="{{ student['class_name'] or '' }}" placeholder="e.g. 10-A">
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">Phone</label>
-        <input type="text" name="phone" class="form-control form-control-lg"
-               value="{{ student['phone'] or '' }}" placeholder="Sirf numbers">
-      </div>
-
-      <div class="col-12 d-flex gap-2 mt-4">
-        <button class="btn btn-gradient btn-lg px-4">💾 Save</button>
-        <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary btn-lg">Wapas</a>
+      <div class="col-12 d-flex gap-2 pt-2">
+        <button class="btn btn-brand btn-lg px-4">Save</button>
+        <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
       </div>
     </form>
   </div>
