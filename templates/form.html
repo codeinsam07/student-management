@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h2 class="page-title mb-4">{{ title }}</h2>
+
+    <form method="post" action="{{ action }}" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Roll Number *</label>
+        <input type="text" name="roll_no" class="form-control form-control-lg"
+               value="{{ student['roll_no'] or '' }}" placeholder="e.g. 101" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Naam *</label>
+        <input type="text" name="name" class="form-control form-control-lg"
+               value="{{ student['name'] or '' }}" placeholder="Student ka naam" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Class</label>
+        <input type="text" name="class_name" class="form-control form-control-lg"
+               value="{{ student['class_name'] or '' }}" placeholder="e.g. 10-A">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Phone</label>
+        <input type="text" name="phone" class="form-control form-control-lg"
+               value="{{ student['phone'] or '' }}" placeholder="Sirf numbers">
+      </div>
+
+      <div class="col-12 d-flex gap-2 mt-4">
+        <button class="btn btn-gradient btn-lg px-4">💾 Save</button>
+        <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary btn-lg">Wapas</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <h2 class="page-title mb-0">Students ki List</h2>
+  <a href="{{ url_for('add_student') }}" class="btn btn-gradient px-4">+ Naya Student</a>
+</div>
+
+<!-- Stats cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card stat-blue">
+      <div class="small opacity-75">Total Students (is search mein)</div>
+      <div class="fs-2 fw-bold">{{ students|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card stat-pink">
+      <div class="small opacity-75">Search</div>
+      <div class="fs-5 fw-bold">{{ q if q else 'Sab students' }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card stat-green">
+      <div class="small opacity-75">Aaj ki date</div>
+      <div class="fs-5 fw-bold" id="today"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Search -->
+<form method="get" class="row g-2 mb-4">
+  <div class="col-md-10">
+    <input type="text" name="q" value="{{ q }}" class="form-control form-control-lg"
+           placeholder="Naam ya roll number se search karo...">
+  </div>
+  <div class="col-md-2 d-grid">
+    <button class="btn btn-primary btn-lg">🔍 Search</button>
+  </div>
+</form>
+
+<!-- Table -->
+<div class="table-responsive">
+  <table class="table table-hover align-middle shadow-sm rounded overflow-hidden">
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Naam</th>
+        <th>Class</th>
+        <th>Phone</th>
+        <th class="text-center">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td><span class="badge bg-primary fs-6">{{ s['roll_no'] }}</span></td>
+        <td class="fw-semibold">{{ s['name'] }}</td>
+        <td>{{ s['class_name'] or '-' }}</td>
+        <td>{{ s['phone'] or '-' }}</td>
+        <td class="text-center">
+          <a href="{{ url_for('edit_student', student_id=s['id']) }}"
+             class="btn btn-sm btn-warning">✏️ Edit</a>
+          <form method="post" action="{{ url_for('delete_student', student_id=s['id']) }}"
+                class="d-inline" onsubmit="return confirm('Delete karna hai?')">
+            <button class="btn btn-sm btn-danger">🗑️ Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="text-center text-muted py-4">Koi student nahi mila.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  document.getElementById("today").textContent =
+    new Date().toLocaleDateString("hi-IN", { day: "numeric", month: "long", year: "numeric" });
+</script>
+{% endblock %}
