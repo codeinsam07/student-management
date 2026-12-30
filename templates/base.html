@@ -194,6 +194,7 @@
     .input-group-text { border-radius: 10px 0 0 10px; border-color: #cbd5e1; background: #f8fafc; }
 
     footer { color: var(--muted); font-size: 0.85rem; }
+    body, .table, .btn, .badge, .navbar, input, select, textarea { text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -223,6 +224,7 @@
           {% if session.get('admin') %}
             <a class="nav-link" href="{{ url_for('admin_list') }}"><i class="bi bi-people"></i> Students</a>
             <a class="nav-link" href="{{ url_for('add_student') }}"><i class="bi bi-person-plus"></i> Add Student</a>
+            <a class="nav-link" href="{{ url_for('import_students') }}"><i class="bi bi-file-earmark-arrow-up"></i> Import CSV</a>
             <a class="nav-link" href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a>
           {% else %}
             <a class="nav-link" href="{{ url_for('admin_login') }}"><i class="bi bi-shield-lock"></i> Admin Login</a>

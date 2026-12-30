@@ -1,3 +1,5 @@
+import csv
+import io
 import os
 import re
 import sqlite3
@@ -256,6 +258,49 @@ def group_list(kind):
         f"SELECT * FROM students WHERE {cond} ORDER BY roll_no", params).fetchall()
     conn.close()
     return render_template("group.html", students=rows, title=title, kind=kind)
+
+
+@app.route("/admin/import", methods=["GET", "POST"])
+@login_required
+def import_students():
+    if request.method == "GET":
+        return render_template("import.html", result=None)
+
+    file = request.files.get("csvfile")
+    if not file or not file.filename.lower().endswith(".csv"):
+        flash("Please upload a .csv file.", "error")
+        return render_template("import.html", result=None)
+
+    text = file.stream.read().decode("utf-8-sig", errors="ignore")
+    reader = csv.DictReader(io.StringIO(text))
+
+    added, errors = 0, []
+    conn = get_db()
+    for line_no, row in enumerate(reader, start=2):
+        data = {f: (row.get(f) or "").strip() for f in FIELDS}
+        for f in UPPER_FIELDS:
+            data[f] = data[f].upper()
+        if not data["status"]:
+            data["status"] = "Ongoing"
+
+        row_errors = validate_student(data)
+        if row_errors:
+            errors.append(f"Line {line_no} ({data['roll_no'] or 'no roll'}): " + "; ".join(row_errors))
+            continue
+        try:
+            conn.execute(
+                f"INSERT INTO students ({', '.join(FIELDS)}) "
+                f"VALUES ({', '.join(['?'] * len(FIELDS))})",
+                [data[f] for f in FIELDS],
+            )
+            added += 1
+        except sqlite3.IntegrityError:
+            errors.append(f"Line {line_no} ({data['roll_no']}): roll number already exists.")
+    conn.commit()
+    conn.close()
+
+    flash(f"{added} students import ho gaye.", "success")
+    return render_template("import.html", result={"added": added, "errors": errors})
 
 
 @app.route("/add", methods=["GET", "POST"])
