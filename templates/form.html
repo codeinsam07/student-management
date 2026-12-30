@@ -64,6 +64,11 @@
             </select>
           </div>
           <div class="col-md-6">
+            {{ lbl('Session (Admission)') }}
+            <input type="text" name="session" class="form-control form-control-lg"
+                   value="{{ student['session'] or '' }}" placeholder="e.g. 2022-2026" maxlength="9">
+          </div>
+          <div class="col-md-6">
             {{ lbl('Year') }}
             <select name="year" id="year" class="form-select form-select-lg">
               <option value="">Select year</option>

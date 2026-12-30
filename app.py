@@ -1,4 +1,5 @@
 import os
+import re
 import sqlite3
 from functools import wraps
 from flask import Flask, request, redirect, url_for, render_template, flash, session
@@ -20,8 +21,11 @@ YEARS = {
 ALL_SEMESTERS = [s for sems in YEARS.values() for s in sems]
 STATUSES = ["Ongoing", "Completed"]
 
+# Session format: 2022-2026
+SESSION_RE = re.compile(r"^\d{4}-\d{4}$")
+
 FIELDS = ["roll_no", "registration_no", "name", "father_name", "mother_name", "course",
-          "branch", "year", "semester", "status", "phone", "address"]
+          "branch", "session", "year", "semester", "status", "phone", "address"]
 
 # Ye fields khali chhodne par bhi save honge
 OPTIONAL = {"mother_name", "phone"}
@@ -37,6 +41,7 @@ LABELS = {
     "mother_name": "Mother's Name",
     "course": "Course",
     "branch": "Branch",
+    "session": "Session",
     "year": "Year",
     "semester": "Semester",
     "status": "Course Status",
@@ -81,6 +86,9 @@ def get_form_data(form):
 def validate_student(data):
     errors = [f"{LABELS[f]} is required." for f in FIELDS
               if f not in OPTIONAL and not data[f]]
+
+    if data["session"] and not SESSION_RE.match(data["session"]):
+        errors.append("Session must be in format 2022-2026.")
 
     if data["phone"] and (not data["phone"].isdigit() or len(data["phone"]) != 10):
         errors.append("Phone number must be exactly 10 digits.")
@@ -154,12 +162,16 @@ def admin_list():
     year = request.args.get("year", "")
     semester = request.args.get("semester", "")
     status = request.args.get("status", "")
+    sess_filter = request.args.get("session", "")
 
     sql = "SELECT * FROM students WHERE (name LIKE ? OR roll_no LIKE ? OR registration_no LIKE ?)"
     params = [f"%{q}%", f"%{q}%", f"%{q}%"]
     if branch:
         sql += " AND branch = ?"
         params.append(branch)
+    if sess_filter:
+        sql += " AND session = ?"
+        params.append(sess_filter)
     if year:
         sql += " AND year = ?"
         params.append(year)
@@ -188,18 +200,62 @@ def admin_list():
         "SELECT year, COUNT(*) AS cnt FROM students WHERE status = 'Completed' GROUP BY year")}
     semester_counts = {r["semester"]: r["cnt"] for r in conn.execute(
         "SELECT semester, COUNT(*) AS cnt FROM students GROUP BY semester")}
+
+    session_rows = conn.execute(
+        "SELECT session, COUNT(*) AS total, "
+        "SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) AS completed "
+        "FROM students WHERE session != '' GROUP BY session ORDER BY session DESC").fetchall()
     conn.close()
+
+    sessions = []
+    for r in session_rows:
+        sessions.append({
+            "session": r["session"],
+            "total": r["total"],
+            "completed": r["completed"] or 0,
+            "ongoing": r["total"] - (r["completed"] or 0),
+        })
 
     return render_template(
         "index.html",
         students=students, total=total, q=q,
         completed_total=completed_total, ongoing_total=ongoing_total,
         branch=branch, year=year, semester=semester, status=status,
+        session_filter=sess_filter, sessions=sessions,
         branches=BRANCHES, years=YEARS, all_semesters=ALL_SEMESTERS, statuses=STATUSES,
         branch_counts=branch_counts, branch_completed=branch_completed,
         year_counts=year_counts, year_completed=year_completed,
         semester_counts=semester_counts,
     )
+
+
+@app.route("/admin/group/<kind>")
+@login_required
+def group_list(kind):
+    sess_filter = request.args.get("session", "")
+    conn = get_db()
+
+    if kind == "completed":
+        cond = "status = 'Completed'"
+        title = "Course Completed Students"
+    elif kind == "ongoing":
+        cond = "status != 'Completed'"
+        title = "Ongoing Students"
+    else:
+        kind = "total"
+        cond = "1 = 1"
+        title = "All Students"
+
+    params = []
+    if sess_filter:
+        cond += " AND session = ?"
+        params.append(sess_filter)
+        title += f" - Session {sess_filter}"
+
+    rows = conn.execute(
+        f"SELECT * FROM students WHERE {cond} ORDER BY roll_no", params).fetchall()
+    conn.close()
+    return render_template("group.html", students=rows, title=title, kind=kind)
 
 
 @app.route("/add", methods=["GET", "POST"])

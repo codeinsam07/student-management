@@ -13,37 +13,43 @@
   </a>
 </div>
 
-<!-- Overall stats -->
+<!-- Overall stats (clickable) -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3">
-    <div class="stat">
-      <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
-      <div>
-        <div class="stat-value">{{ total }}</div>
-        <div class="stat-label">Total Students</div>
+    <a href="{{ url_for('group_list', kind='total', session=session_filter) }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="stat h-100">
+        <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+        <div>
+          <div class="stat-value">{{ total }}</div>
+          <div class="stat-label">Total Students</div>
+        </div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="stat">
-      <div class="stat-icon green"><i class="bi bi-patch-check-fill"></i></div>
-      <div>
-        <div class="stat-value">{{ completed_total }}</div>
-        <div class="stat-label">Course Completed</div>
+    <a href="{{ url_for('group_list', kind='completed', session=session_filter) }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="stat h-100">
+        <div class="stat-icon green"><i class="bi bi-patch-check-fill"></i></div>
+        <div>
+          <div class="stat-value">{{ completed_total }}</div>
+          <div class="stat-label">Course Completed</div>
+        </div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="stat">
-      <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
-      <div>
-        <div class="stat-value">{{ ongoing_total }}</div>
-        <div class="stat-label">Ongoing</div>
+    <a href="{{ url_for('group_list', kind='ongoing', session=session_filter) }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="stat h-100">
+        <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
+        <div>
+          <div class="stat-value">{{ ongoing_total }}</div>
+          <div class="stat-label">Ongoing</div>
+        </div>
       </div>
-    </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="stat">
+    <div class="stat h-100">
       <div class="stat-icon blue"><i class="bi bi-funnel-fill"></i></div>
       <div>
         <div class="stat-value">{{ students|length }}</div>
@@ -51,6 +57,43 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- Session-wise summary -->
+<div class="panel p-4 mb-4">
+  <div class="section-title"><i class="bi bi-calendar-range"></i> Session-wise Students</div>
+  {% if sessions %}
+  <div class="table-responsive">
+    <table class="table table-pro mb-0">
+      <thead>
+        <tr>
+          <th>Session</th>
+          <th class="text-center">Total</th>
+          <th class="text-center">Completed</th>
+          <th class="text-center">Ongoing</th>
+          <th class="text-center">View</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td><span class="roll-badge">{{ s['session'] }}</span></td>
+          <td class="text-center fw-semibold">{{ s['total'] }}</td>
+          <td class="text-center text-success fw-semibold">{{ s['completed'] }}</td>
+          <td class="text-center text-warning-emphasis fw-semibold">{{ s['ongoing'] }}</td>
+          <td class="text-center">
+            <a href="{{ url_for('admin_list', session=s['session']) }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-eye"></i> Show students
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted mb-0">Abhi kisi student ka session save nahi hua hai.</p>
+  {% endif %}
 </div>
 
 <!-- Branch-wise count -->
@@ -108,6 +151,14 @@
       </div>
     </div>
     <div class="col-lg-2">
+      <select name="session" class="form-select">
+        <option value="">All sessions</option>
+        {% for s in sessions %}
+          <option value="{{ s['session'] }}" {% if session_filter == s['session'] %}selected{% endif %}>{{ s['session'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2">
       <select name="branch" class="form-select">
         <option value="">All branches</option>
         {% for b in branches %}
@@ -139,11 +190,9 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-lg-2 d-flex gap-2">
-      <button class="btn btn-pro flex-grow-1">Filter</button>
-      <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary" title="Clear">
-        <i class="bi bi-x-lg"></i>
-      </a>
+    <div class="col-12 d-flex gap-2 justify-content-end">
+      <button class="btn btn-pro px-4">Filter</button>
+      <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary">Clear</a>
     </div>
   </form>
 </div>
@@ -159,6 +208,7 @@
           <th>Student</th>
           <th>Course</th>
           <th>Branch</th>
+          <th>Session</th>
           <th>Year</th>
           <th>Semester</th>
           <th>Status</th>
@@ -180,6 +230,7 @@
           </td>
           <td>{{ s['course'] }}</td>
           <td><span class="tag">{{ s['branch'] }}</span></td>
+          <td><span class="fw-semibold">{{ s['session'] }}</span></td>
           <td>{{ s['year'] }}</td>
           <td>{{ s['semester'] }}</td>
           <td>
@@ -206,7 +257,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="11" class="text-center text-muted py-5">
+          <td colspan="12" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
             No students found.
           </td>

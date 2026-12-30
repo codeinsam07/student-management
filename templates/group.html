@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Total {{ students|length }} students</p>
+  </div>
+  <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary px-4 py-2">
+    <i class="bi bi-arrow-left"></i> Back to Records
+  </a>
+</div>
+
+<div class="panel overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-pro mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Roll No</th>
+          <th>Session</th>
+          <th>Course</th>
+          <th>Branch</th>
+          <th>Year / Semester</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="avatar">{{ s['name'][:1]|upper }}</div>
+              <span class="fw-semibold">{{ s['name'] }}</span>
+            </div>
+          </td>
+          <td><span class="roll-badge">{{ s['roll_no'] }}</span></td>
+          <td><span class="fw-semibold">{{ s['session'] or '-' }}</span></td>
+          <td>{{ s['course'] }}</td>
+          <td><span class="tag">{{ s['branch'] }}</span></td>
+          <td>
+            {% if s['status'] == 'Completed' %}
+              <span class="text-muted">Completed</span>
+            {% elif s['year'] %}
+              <span class="fw-semibold">{{ s['year'] }}</span>
+              <span class="text-muted">/ {{ s['semester'] }}</span>
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s['status'] == 'Completed' %}
+              <span class="badge rounded-pill bg-success-subtle text-success-emphasis">
+                <i class="bi bi-patch-check-fill"></i> Completed
+              </span>
+            {% else %}
+              <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
+                <i class="bi bi-hourglass-split"></i> Ongoing
+              </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            No students in this list.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
