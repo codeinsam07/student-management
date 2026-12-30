@@ -3,10 +3,16 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
+{% macro lbl(text, req=True) -%}
+  <label class="form-label">{{ text }}{% if req %} <span class="text-danger fw-bold">*</span>{% endif %}</label>
+{%- endmacro %}
+
 <div class="row justify-content-center">
   <div class="col-lg-10">
     <h1 class="page-title">{{ title }}</h1>
-    <p class="page-subtitle mb-4">Fill in all the details below. All fields are required.</p>
+    <p class="page-subtitle mb-4">
+      Fields marked <span class="text-danger fw-bold">*</span> are required.
+    </p>
 
     <form method="post" action="{{ action }}">
 
@@ -14,17 +20,22 @@
         <div class="section-title"><i class="bi bi-person-badge"></i> Personal Information</div>
         <div class="row g-3">
           <div class="col-md-6">
-            <label class="form-label">Roll Number</label>
+            {{ lbl('Roll Number') }}
             <input type="text" name="roll_no" class="form-control form-control-lg"
                    value="{{ student['roll_no'] or '' }}" placeholder="e.g. 2026101">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Full Name</label>
+            {{ lbl('Registration Number') }}
+            <input type="text" name="registration_no" class="form-control form-control-lg"
+                   value="{{ student['registration_no'] or '' }}" placeholder="College registration number">
+          </div>
+          <div class="col-md-6">
+            {{ lbl('Full Name') }}
             <input type="text" name="name" class="form-control form-control-lg"
                    value="{{ student['name'] or '' }}" placeholder="Student's full name">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Phone Number</label>
+            {{ lbl('Phone Number', false) }}
             <input type="tel" name="phone" class="form-control form-control-lg"
                    value="{{ student['phone'] or '' }}" placeholder="10-digit mobile number" maxlength="10">
           </div>
@@ -35,21 +46,16 @@
         <div class="section-title"><i class="bi bi-mortarboard"></i> Academic Details</div>
         <div class="row g-3">
           <div class="col-md-6">
-            <label class="form-label">Course</label>
-            <input type="text" name="course" class="form-control form-control-lg"
-                   value="{{ student['course'] or '' }}" placeholder="e.g. B.Tech, BCA, Diploma"
-                   list="courseList">
-            <datalist id="courseList">
-              <option value="B.Tech"></option>
-              <option value="BCA"></option>
-              <option value="MCA"></option>
-              <option value="B.Sc"></option>
-              <option value="Diploma"></option>
-              <option value="BBA"></option>
-            </datalist>
+            {{ lbl('Course') }}
+            <select name="course" class="form-select form-select-lg">
+              <option value="">Select course</option>
+              {% for c in courses %}
+                <option value="{{ c }}" {% if student['course'] == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Branch</label>
+            {{ lbl('Branch') }}
             <select name="branch" class="form-select form-select-lg">
               <option value="">Select branch</option>
               {% for b in branches %}
@@ -58,7 +64,7 @@
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Year</label>
+            {{ lbl('Year') }}
             <select name="year" id="year" class="form-select form-select-lg">
               <option value="">Select year</option>
               {% for y in years %}
@@ -67,9 +73,17 @@
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Semester</label>
+            {{ lbl('Semester') }}
             <select name="semester" id="semester" class="form-select form-select-lg">
               <option value="">Select year first</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            {{ lbl('Course Status') }}
+            <select name="status" class="form-select form-select-lg">
+              {% for s in statuses %}
+                <option value="{{ s }}" {% if student['status'] == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
             </select>
           </div>
         </div>
@@ -79,12 +93,12 @@
         <div class="section-title"><i class="bi bi-people"></i> Family Details</div>
         <div class="row g-3">
           <div class="col-md-6">
-            <label class="form-label">Father's Name</label>
+            {{ lbl("Father's Name") }}
             <input type="text" name="father_name" class="form-control form-control-lg"
                    value="{{ student['father_name'] or '' }}" placeholder="Father's full name">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Mother's Name</label>
+            {{ lbl("Mother's Name", false) }}
             <input type="text" name="mother_name" class="form-control form-control-lg"
                    value="{{ student['mother_name'] or '' }}" placeholder="Mother's full name">
           </div>
@@ -93,7 +107,7 @@
 
       <div class="panel p-4 p-md-5 mb-4">
         <div class="section-title"><i class="bi bi-geo-alt"></i> Address</div>
-        <label class="form-label">Full Address</label>
+        {{ lbl('Full Address') }}
         <textarea name="address" rows="3" class="form-control form-control-lg"
                   placeholder="House no., street, village/city, district, state, PIN code">{{ student['address'] or '' }}</textarea>
       </div>
@@ -107,7 +121,6 @@
 </div>
 
 <script>
-  // Year ke hisaab se semester options
   const YEARS = {{ years|tojson }};
   const SAVED_SEMESTER = {{ (student['semester'] or '')|tojson }};
 
@@ -123,14 +136,11 @@
     }
     semSelect.add(new Option("Select semester", ""));
     sems.forEach(s => {
-      const opt = new Option(s, s, false, s === SAVED_SEMESTER);
-      semSelect.add(opt);
+      semSelect.add(new Option(s, s, false, s === SAVED_SEMESTER));
     });
   }
 
-  yearSelect.addEventListener("change", () => {
-    fillSemesters();
-  });
+  yearSelect.addEventListener("change", fillSemesters);
   fillSemesters();
 </script>
 {% endblock %}

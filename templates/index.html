@@ -15,7 +15,7 @@
 
 <!-- Overall stats -->
 <div class="row g-3 mb-4">
-  <div class="col-md-4">
+  <div class="col-6 col-lg-3">
     <div class="stat">
       <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
       <div>
@@ -24,21 +24,30 @@
       </div>
     </div>
   </div>
-  <div class="col-md-4">
+  <div class="col-6 col-lg-3">
     <div class="stat">
-      <div class="stat-icon green"><i class="bi bi-funnel-fill"></i></div>
+      <div class="stat-icon green"><i class="bi bi-patch-check-fill"></i></div>
       <div>
-        <div class="stat-value">{{ students|length }}</div>
-        <div class="stat-label">Showing in results</div>
+        <div class="stat-value">{{ completed_total }}</div>
+        <div class="stat-label">Course Completed</div>
       </div>
     </div>
   </div>
-  <div class="col-md-4">
+  <div class="col-6 col-lg-3">
     <div class="stat">
-      <div class="stat-icon amber"><i class="bi bi-diagram-3-fill"></i></div>
+      <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
       <div>
-        <div class="stat-value">{{ branches|length }}</div>
-        <div class="stat-label">Branches</div>
+        <div class="stat-value">{{ ongoing_total }}</div>
+        <div class="stat-label">Ongoing</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      <div class="stat-icon blue"><i class="bi bi-funnel-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ students|length }}</div>
+        <div class="stat-label">Showing in results</div>
       </div>
     </div>
   </div>
@@ -46,13 +55,16 @@
 
 <!-- Branch-wise count -->
 <div class="panel p-4 mb-4">
-  <div class="section-title"><i class="bi bi-diagram-3"></i> Branch-wise Students</div>
+  <div class="section-title"><i class="bi bi-diagram-3"></i> Branch-wise Students (Total / Completed)</div>
   <div class="row g-3">
     {% for b in branches %}
     <div class="col-6 col-md-4 col-lg">
       <div class="stat-mini">
         <div class="stat-mini-count">{{ branch_counts.get(b, 0) }}</div>
         <div class="stat-mini-label">{{ b }}</div>
+        <span class="badge rounded-pill bg-success-subtle text-success-emphasis mt-2">
+          <i class="bi bi-check-circle-fill"></i> {{ branch_completed.get(b, 0) }} completed
+        </span>
       </div>
     </div>
     {% endfor %}
@@ -70,8 +82,11 @@
           <strong>{{ y }}</strong>
           <span class="roll-badge">{{ year_counts.get(y, 0) }} students</span>
         </div>
+        <div class="small text-success mb-2">
+          <i class="bi bi-check-circle-fill"></i> {{ year_completed.get(y, 0) }} completed
+        </div>
         {% for s in sems %}
-          <div class="d-flex justify-content-between small py-1">
+          <div class="d-flex justify-content-between small py-1 border-top">
             <span>{{ s }}</span>
             <span class="fw-semibold">{{ semester_counts.get(s, 0) }}</span>
           </div>
@@ -85,11 +100,11 @@
 <!-- Filters and search -->
 <div class="panel p-3 mb-4">
   <form method="get" class="row g-2">
-    <div class="col-lg-4">
+    <div class="col-lg-3">
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-search"></i></span>
         <input type="text" name="q" value="{{ q }}" class="form-control"
-               placeholder="Search by name or roll number">
+               placeholder="Search by name, roll or reg. number">
       </div>
     </div>
     <div class="col-lg-2">
@@ -116,6 +131,14 @@
         {% endfor %}
       </select>
     </div>
+    <div class="col-lg-1">
+      <select name="status" class="form-select">
+        <option value="">All status</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <div class="col-lg-2 d-flex gap-2">
       <button class="btn btn-pro flex-grow-1">Filter</button>
       <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary" title="Clear">
@@ -132,11 +155,13 @@
       <thead>
         <tr>
           <th>Roll No</th>
+          <th>Reg. No</th>
           <th>Student</th>
           <th>Course</th>
           <th>Branch</th>
           <th>Year</th>
           <th>Semester</th>
+          <th>Status</th>
           <th>Father's Name</th>
           <th>Phone</th>
           <th class="text-center">Actions</th>
@@ -146,6 +171,7 @@
         {% for s in students %}
         <tr>
           <td><span class="roll-badge">{{ s['roll_no'] }}</span></td>
+          <td>{{ s['registration_no'] }}</td>
           <td>
             <div class="d-flex align-items-center gap-2">
               <div class="avatar">{{ s['name'][:1]|upper }}</div>
@@ -156,6 +182,17 @@
           <td><span class="tag">{{ s['branch'] }}</span></td>
           <td>{{ s['year'] }}</td>
           <td>{{ s['semester'] }}</td>
+          <td>
+            {% if s['status'] == 'Completed' %}
+              <span class="badge rounded-pill bg-success-subtle text-success-emphasis">
+                <i class="bi bi-patch-check-fill"></i> Completed
+              </span>
+            {% else %}
+              <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
+                <i class="bi bi-hourglass-split"></i> Ongoing
+              </span>
+            {% endif %}
+          </td>
           <td>{{ s['father_name'] }}</td>
           <td>{{ s['phone'] }}</td>
           <td class="text-center text-nowrap">
@@ -169,7 +206,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="9" class="text-center text-muted py-5">
+          <td colspan="11" class="text-center text-muted py-5">
             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
             No students found.
           </td>

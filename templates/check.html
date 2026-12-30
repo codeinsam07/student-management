@@ -33,11 +33,24 @@
               <div class="fs-3 fw-bold">{{ student['name'] }}</div>
               <div class="opacity-75">{{ student['course'] }}{% if student['branch'] %} &middot; {{ student['branch'] }}{% endif %}</div>
             </div>
-            <span class="roll-badge fs-6">Roll No: {{ student['roll_no'] }}</span>
+            <div class="d-flex flex-column align-items-end gap-2">
+              <span class="roll-badge fs-6">Roll No: {{ student['roll_no'] }}</span>
+              {% if student['status'] == 'Completed' %}
+                <span class="badge rounded-pill bg-success fs-6"><i class="bi bi-patch-check-fill"></i> Course Completed</span>
+              {% else %}
+                <span class="badge rounded-pill bg-warning text-dark fs-6"><i class="bi bi-hourglass-split"></i> Ongoing</span>
+              {% endif %}
+            </div>
           </div>
 
           <div class="p-4 p-md-5">
             <div class="row g-3">
+              <div class="col-md-6">
+                <div class="info-tile">
+                  <div class="label"><i class="bi bi-credit-card-2-front"></i> Registration Number</div>
+                  <div class="value">{{ student['registration_no'] }}</div>
+                </div>
+              </div>
               <div class="col-md-6">
                 <div class="info-tile">
                   <div class="label"><i class="bi bi-person"></i> Father's Name</div>
@@ -76,11 +89,23 @@
               </div>
               <div class="col-md-6">
                 <div class="info-tile">
+                  <div class="label"><i class="bi bi-award"></i> Course Status</div>
+                  <div class="value">
+                    {% if student['status'] == 'Completed' %}
+                      <span class="text-success">Completed</span>
+                    {% else %}
+                      <span class="text-warning-emphasis">Ongoing</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="info-tile">
                   <div class="label"><i class="bi bi-telephone"></i> Phone Number</div>
                   <div class="value">{{ student['phone'] }}</div>
                 </div>
               </div>
-              <div class="col-md-6">
+              <div class="col-12">
                 <div class="info-tile">
                   <div class="label"><i class="bi bi-geo-alt"></i> Address</div>
                   <div class="value">{{ student['address'] }}</div>
