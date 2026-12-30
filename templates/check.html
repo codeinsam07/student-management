@@ -81,6 +81,8 @@
                   <div class="value">{{ student['branch'] }}</div>
                 </div>
               </div>
+
+              {% if student['status'] != 'Completed' %}
               <div class="col-md-6">
                 <div class="info-tile">
                   <div class="label"><i class="bi bi-calendar3"></i> Year</div>
@@ -93,6 +95,8 @@
                   <div class="value">{{ student['semester'] }}</div>
                 </div>
               </div>
+              {% endif %}
+
               <div class="col-md-6">
                 <div class="info-tile">
                   <div class="label"><i class="bi bi-award"></i> Course Status</div>
