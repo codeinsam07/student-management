@@ -5,74 +5,178 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h2 class="page-title mb-1">Student Records</h2>
-    <p class="page-subtitle mb-0">Manage all student details</p>
+    <h1 class="page-title">Student Records</h1>
+    <p class="page-subtitle">Manage all student information</p>
   </div>
-  <a href="{{ url_for('add_student') }}" class="btn btn-brand px-4">+ Add Student</a>
+  <a href="{{ url_for('add_student') }}" class="btn btn-pro px-4 py-2">
+    <i class="bi bi-plus-lg"></i> Add Student
+  </a>
 </div>
 
+<!-- Overall stats -->
 <div class="row g-3 mb-4">
-  <div class="col-md-6">
-    <div class="stat-card stat-1">
-      <div class="small opacity-75">Total Students</div>
-      <div class="fs-2 fw-bold">{{ total }}</div>
+  <div class="col-md-4">
+    <div class="stat">
+      <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
     </div>
   </div>
-  <div class="col-md-6">
-    <div class="stat-card stat-3">
-      <div class="small opacity-75">Showing</div>
-      <div class="fs-2 fw-bold">{{ students|length }}</div>
+  <div class="col-md-4">
+    <div class="stat">
+      <div class="stat-icon green"><i class="bi bi-funnel-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ students|length }}</div>
+        <div class="stat-label">Showing in results</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat">
+      <div class="stat-icon amber"><i class="bi bi-diagram-3-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ branches|length }}</div>
+        <div class="stat-label">Branches</div>
+      </div>
     </div>
   </div>
 </div>
 
-<form method="get" class="row g-2 mb-4">
-  <div class="col-md-10">
-    <input type="text" name="q" value="{{ q }}" class="form-control form-control-lg"
-           placeholder="Search by name or roll number">
+<!-- Branch-wise count -->
+<div class="panel p-4 mb-4">
+  <div class="section-title"><i class="bi bi-diagram-3"></i> Branch-wise Students</div>
+  <div class="row g-3">
+    {% for b in branches %}
+    <div class="col-6 col-md-4 col-lg">
+      <div class="stat-mini">
+        <div class="stat-mini-count">{{ branch_counts.get(b, 0) }}</div>
+        <div class="stat-mini-label">{{ b }}</div>
+      </div>
+    </div>
+    {% endfor %}
   </div>
-  <div class="col-md-2 d-grid">
-    <button class="btn btn-brand btn-lg">Search</button>
-  </div>
-</form>
+</div>
 
-<div class="table-responsive">
-  <table class="table table-hover align-middle mb-0">
-    <thead>
-      <tr>
-        <th>Roll No</th>
-        <th>Full Name</th>
-        <th>Class</th>
-        <th>Father's Name</th>
-        <th>Mother's Name</th>
-        <th>Address</th>
-        <th class="text-center">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for s in students %}
-      <tr>
-        <td><span class="badge bg-primary fs-6">{{ s['roll_no'] }}</span></td>
-        <td class="fw-semibold">{{ s['name'] }}</td>
-        <td>{{ s['class_name'] }}</td>
-        <td>{{ s['father_name'] }}</td>
-        <td>{{ s['mother_name'] }}</td>
-        <td class="address-cell text-truncate" title="{{ s['address'] }}">{{ s['address'] }}</td>
-        <td class="text-center text-nowrap">
-          <a href="{{ url_for('edit_student', student_id=s['id']) }}"
-             class="btn btn-sm btn-outline-primary">Edit</a>
-          <form method="post" action="{{ url_for('delete_student', student_id=s['id']) }}"
-                class="d-inline" onsubmit="return confirm('Delete this student?')">
-            <button class="btn btn-sm btn-outline-danger">Delete</button>
-          </form>
-        </td>
-      </tr>
-      {% else %}
-      <tr>
-        <td colspan="7" class="text-center text-muted py-5">No students found.</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<!-- Year-wise and semester-wise count -->
+<div class="panel p-4 mb-4">
+  <div class="section-title"><i class="bi bi-calendar3"></i> Year and Semester-wise Students</div>
+  <div class="row g-3">
+    {% for y, sems in years.items() %}
+    <div class="col-md-6">
+      <div class="year-box">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong>{{ y }}</strong>
+          <span class="roll-badge">{{ year_counts.get(y, 0) }} students</span>
+        </div>
+        {% for s in sems %}
+          <div class="d-flex justify-content-between small py-1">
+            <span>{{ s }}</span>
+            <span class="fw-semibold">{{ semester_counts.get(s, 0) }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Filters and search -->
+<div class="panel p-3 mb-4">
+  <form method="get" class="row g-2">
+    <div class="col-lg-4">
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" name="q" value="{{ q }}" class="form-control"
+               placeholder="Search by name or roll number">
+      </div>
+    </div>
+    <div class="col-lg-2">
+      <select name="branch" class="form-select">
+        <option value="">All branches</option>
+        {% for b in branches %}
+          <option value="{{ b }}" {% if branch == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2">
+      <select name="year" class="form-select">
+        <option value="">All years</option>
+        {% for y in years %}
+          <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2">
+      <select name="semester" class="form-select">
+        <option value="">All semesters</option>
+        {% for s in all_semesters %}
+          <option value="{{ s }}" {% if semester == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 d-flex gap-2">
+      <button class="btn btn-pro flex-grow-1">Filter</button>
+      <a href="{{ url_for('admin_list') }}" class="btn btn-outline-secondary" title="Clear">
+        <i class="bi bi-x-lg"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Students table -->
+<div class="panel overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-pro mb-0">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Branch</th>
+          <th>Year</th>
+          <th>Semester</th>
+          <th>Father's Name</th>
+          <th>Phone</th>
+          <th class="text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><span class="roll-badge">{{ s['roll_no'] }}</span></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="avatar">{{ s['name'][:1]|upper }}</div>
+              <span class="fw-semibold">{{ s['name'] }}</span>
+            </div>
+          </td>
+          <td>{{ s['course'] }}</td>
+          <td><span class="tag">{{ s['branch'] }}</span></td>
+          <td>{{ s['year'] }}</td>
+          <td>{{ s['semester'] }}</td>
+          <td>{{ s['father_name'] }}</td>
+          <td>{{ s['phone'] }}</td>
+          <td class="text-center text-nowrap">
+            <a href="{{ url_for('edit_student', student_id=s['id']) }}"
+               class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil-square"></i></a>
+            <form method="post" action="{{ url_for('delete_student', student_id=s['id']) }}"
+                  class="d-inline" onsubmit="return confirm('Delete this student?')">
+              <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash3"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            No students found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

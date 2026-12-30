@@ -3,121 +3,250 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Student Portal{% endblock %}</title>
+  <title>{% block title %}Adwaita Mission Institute Of Technology{% endblock %}</title>
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --brand-1: #4f46e5;
-      --brand-2: #7c3aed;
-      --ink: #1e1b4b;
-      --muted: #6b7280;
+      --navy: #0f172a;
+      --blue: #1e3a8a;
+      --indigo: #4338ca;
+      --accent: #f59e0b;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f1f5f9;
     }
     body {
       font-family: 'Inter', system-ui, sans-serif;
-      background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 50%, #fdf2f8 100%);
+      background: var(--bg);
+      color: var(--ink);
       min-height: 100vh;
-      color: #1f2937;
+      display: flex;
+      flex-direction: column;
     }
-    .navbar-custom {
-      background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
-      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.25);
-    }
-    .navbar-custom .navbar-brand { font-weight: 700; letter-spacing: 0.3px; }
-    .navbar-custom .nav-link { font-weight: 500; opacity: 0.9; }
-    .navbar-custom .nav-link:hover { opacity: 1; }
+    main { flex: 1; }
 
-    .card-soft {
-      border: 0;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(30, 27, 75, 0.08);
+    /* Top college header */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.25), transparent 40%),
+        linear-gradient(120deg, var(--navy) 0%, var(--blue) 55%, var(--indigo) 100%);
+      color: #fff;
+      padding: 34px 0 70px;
+    }
+    .hero-inner { display: flex; align-items: center; gap: 18px; }
+    .hero-logo {
+      width: 62px; height: 62px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid; place-items: center;
+      font-size: 1.9rem; flex-shrink: 0;
+    }
+    .hero h1 { font-size: 1.45rem; font-weight: 800; margin: 0; letter-spacing: 0.2px; }
+    .hero p { margin: 2px 0 0; opacity: 0.85; font-size: 0.95rem; }
+
+    /* Navigation bar that overlaps the hero */
+    .nav-card {
       background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      margin-top: -36px;
+      padding: 8px 12px;
     }
-    .page-title { font-weight: 700; color: var(--ink); }
-    .page-subtitle { color: var(--muted); }
+    .nav-card .navbar-brand { color: var(--blue); font-weight: 800; padding-left: 8px; }
+    .nav-card .nav-link {
+      color: #334155;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      padding: 0.5rem 0.85rem !important;
+    }
+    .nav-card .nav-link:hover { background: #eef2ff; color: var(--indigo); }
 
-    .btn-brand {
-      background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+    /* Headings */
+    .page-title { font-weight: 800; font-size: 1.55rem; margin-bottom: 0.2rem; color: var(--ink); }
+    .page-subtitle { color: var(--muted); margin-bottom: 0; }
+
+    /* Cards */
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--indigo);
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    /* Buttons */
+    .btn-pro {
+      background: linear-gradient(90deg, var(--blue), var(--indigo));
       color: #fff;
       border: 0;
       font-weight: 600;
+      border-radius: 10px;
     }
-    .btn-brand:hover { color: #fff; opacity: 0.92; }
-
-    .stat-card {
-      border-radius: 16px;
+    .btn-pro:hover { color: #fff; opacity: 0.92; }
+    .btn-accent {
+      background: var(--accent);
       color: #fff;
-      padding: 20px 22px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+      border: 0;
+      font-weight: 600;
+      border-radius: 10px;
     }
-    .stat-1 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-    .stat-2 { background: linear-gradient(135deg, #ec4899, #f43f5e); }
-    .stat-3 { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+    .btn-accent:hover { color: #fff; opacity: 0.92; }
 
-    .table thead th {
-      background: #f5f3ff;
-      color: var(--ink);
-      font-size: 0.8rem;
+    /* Stat cards */
+    .stat {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 1.2rem 1.3rem;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .stat-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 1.3rem; color: #fff; flex-shrink: 0;
+    }
+    .stat-icon.blue { background: linear-gradient(135deg, #3b82f6, #1e3a8a); }
+    .stat-icon.amber { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .stat-icon.green { background: linear-gradient(135deg, #34d399, #059669); }
+    .stat-value { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+    .stat-label { color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+
+    /* Branch and year count tiles */
+    .stat-mini {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .stat-mini-count { font-size: 1.5rem; font-weight: 800; color: var(--indigo); line-height: 1; }
+    .stat-mini-label { font-size: 0.8rem; color: var(--muted); margin-top: 6px; font-weight: 600; }
+    .year-box {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      height: 100%;
+    }
+
+    /* Table */
+    .table-pro thead th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 2px solid #ddd6fe;
+      letter-spacing: 0.07em;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
       white-space: nowrap;
     }
-    .table td { vertical-align: middle; }
-    .table tbody tr:hover { background: #faf5ff; }
-    .address-cell { max-width: 220px; }
+    .table-pro td { vertical-align: middle; border-color: #f1f5f9; font-size: 0.93rem; }
+    .table-pro tbody tr:hover { background: #f8fafc; }
 
-    .label-muted {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-      margin-bottom: 2px;
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #818cf8, #2563eb);
+      color: #fff; font-weight: 700;
+      display: inline-grid; place-items: center; flex-shrink: 0;
     }
-    .detail-value { font-weight: 600; color: var(--ink); }
+    .roll-badge {
+      background: #eef2ff; color: var(--indigo);
+      font-weight: 700; border-radius: 8px; padding: 4px 10px;
+      font-size: 0.85rem;
+    }
+    .tag {
+      background: #ecfeff; color: #0e7490;
+      font-weight: 600; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem;
+    }
 
-    footer { color: #6b7280; font-size: 0.85rem; }
+    /* Detail tiles (public result page) */
+    .info-tile {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      height: 100%;
+      background: #fff;
+    }
+    .info-tile .label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--muted); font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .info-tile .label i { color: var(--indigo); font-size: 0.95rem; }
+    .info-tile .value { font-weight: 600; margin-top: 4px; color: var(--ink); word-break: break-word; }
+
+    .form-label { font-weight: 600; font-size: 0.9rem; color: #334155; }
+    .form-control, .form-select { border-radius: 10px; border-color: #cbd5e1; padding: 0.65rem 0.85rem; }
+    .form-control:focus, .form-select:focus { border-color: var(--indigo); box-shadow: 0 0 0 0.2rem rgba(67, 56, 202, 0.15); }
+    .input-group-text { border-radius: 10px 0 0 10px; border-color: #cbd5e1; background: #f8fafc; }
+
+    footer { color: var(--muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
 
-  <nav class="navbar navbar-expand-lg navbar-dark navbar-custom mb-4">
+  <header class="hero">
     <div class="container">
-      <a class="navbar-brand" href="{{ url_for('check') }}">Student Portal</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="nav">
-        <div class="navbar-nav ms-auto">
-          <a class="nav-link" href="{{ url_for('check') }}">Check Roll Number</a>
-          {% if session.get('admin') %}
-            <a class="nav-link" href="{{ url_for('admin_list') }}">Students</a>
-            <a class="nav-link" href="{{ url_for('add_student') }}">Add Student</a>
-            <a class="nav-link" href="{{ url_for('admin_logout') }}">Logout</a>
-          {% else %}
-            <a class="nav-link" href="{{ url_for('admin_login') }}">Admin Login</a>
-          {% endif %}
+      <div class="hero-inner">
+        <div class="hero-logo"><i class="bi bi-mortarboard-fill"></i></div>
+        <div>
+          <h1>Adwaita Mission Institute Of Technology</h1>
+          <p>Shivdham Bounsi &middot; Student Information Portal</p>
         </div>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <div class="container pb-4">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} shadow-sm border-0 rounded-3">
-          {{ message }}
+  <div class="container">
+    <nav class="navbar navbar-expand-lg nav-card">
+      <a class="navbar-brand" href="{{ url_for('check') }}">Student Portal</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <div class="navbar-nav ms-auto gap-1">
+          <a class="nav-link" href="{{ url_for('check') }}"><i class="bi bi-search"></i> Check Roll Number</a>
+          {% if session.get('admin') %}
+            <a class="nav-link" href="{{ url_for('admin_list') }}"><i class="bi bi-people"></i> Students</a>
+            <a class="nav-link" href="{{ url_for('add_student') }}"><i class="bi bi-person-plus"></i> Add Student</a>
+            <a class="nav-link" href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+          {% else %}
+            <a class="nav-link" href="{{ url_for('admin_login') }}"><i class="bi bi-shield-lock"></i> Admin Login</a>
+          {% endif %}
         </div>
-      {% endfor %}
-    {% endwith %}
+      </div>
+    </nav>
 
-    <div class="card-soft p-4 p-md-5">
-      {% block content %}{% endblock %}
-    </div>
+    <main class="pb-4 mt-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} border-0 rounded-3 shadow-sm d-flex align-items-center gap-2">
+            <i class="bi {{ 'bi-check-circle-fill' if category == 'success' else 'bi-exclamation-octagon-fill' }}"></i>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endwith %}
 
-    <footer class="text-center mt-4">Student Portal &middot; All rights reserved</footer>
+      <div class="panel p-4 p-md-5">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+
+    <footer class="text-center py-3">Adwaita Mission Institute Of Technology &middot; Shivdham Bounsi</footer>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

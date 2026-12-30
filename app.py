@@ -4,17 +4,19 @@ from functools import wraps
 from flask import Flask, request, redirect, url_for, render_template, flash, session
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")  # Apna password yahan badlo
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "students.db")
 
-FIELDS = ["roll_no", "name", "father_name", "mother_name", "class_name", "address"]
+FIELDS = ["roll_no", "name", "father_name", "mother_name", "course", "branch", "phone", "address"]
 LABELS = {
     "roll_no": "Roll Number",
     "name": "Full Name",
     "father_name": "Father's Name",
     "mother_name": "Mother's Name",
-    "class_name": "Class",
+    "course": "Course",
+    "branch": "Branch",
+    "phone": "Phone Number",
     "address": "Address",
 }
 
@@ -26,18 +28,19 @@ def get_db():
 
 
 def init_db():
+    """Table banata hai aur agar naye columns chahiye to bina data hataye add karta hai."""
     conn = get_db()
     conn.execute("""
         CREATE TABLE IF NOT EXISTS students (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             roll_no TEXT UNIQUE NOT NULL,
-            name TEXT NOT NULL,
-            father_name TEXT NOT NULL,
-            mother_name TEXT NOT NULL,
-            class_name TEXT NOT NULL,
-            address TEXT NOT NULL
+            name TEXT NOT NULL DEFAULT ''
         )
     """)
+    existing = {row["name"] for row in conn.execute("PRAGMA table_info(students)")}
+    for col in FIELDS:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
     conn.commit()
     conn.close()
 
@@ -47,7 +50,10 @@ def get_form_data(form):
 
 
 def validate_student(data):
-    return [f"{LABELS[f]} is required." for f in FIELDS if not data[f]]
+    errors = [f"{LABELS[f]} is required." for f in FIELDS if not data[f]]
+    if data["phone"] and (not data["phone"].isdigit() or len(data["phone"]) != 10):
+        errors.append("Phone number must be exactly 10 digits.")
+    return errors
 
 
 def login_required(f):
@@ -68,9 +74,7 @@ def check():
     student = None
     if roll:
         conn = get_db()
-        student = conn.execute(
-            "SELECT * FROM students WHERE roll_no = ?", (roll,)
-        ).fetchone()
+        student = conn.execute("SELECT * FROM students WHERE roll_no = ?", (roll,)).fetchone()
         conn.close()
     return render_template("check.html", roll=roll, student=student, searched=bool(roll))
 
@@ -120,8 +124,8 @@ def add_student():
             conn = get_db()
             try:
                 conn.execute(
-                    "INSERT INTO students (roll_no, name, father_name, mother_name, class_name, address) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO students (roll_no, name, father_name, mother_name, course, branch, phone, address) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     [data[f] for f in FIELDS],
                 )
                 conn.commit()
@@ -146,7 +150,6 @@ def add_student():
 def edit_student(student_id):
     conn = get_db()
     student = conn.execute("SELECT * FROM students WHERE id = ?", (student_id,)).fetchone()
-
     if student is None:
         conn.close()
         flash("Student not found.", "error")
@@ -160,8 +163,8 @@ def edit_student(student_id):
         if not errors:
             try:
                 conn.execute(
-                    "UPDATE students SET roll_no = ?, name = ?, father_name = ?, "
-                    "mother_name = ?, class_name = ?, address = ? WHERE id = ?",
+                    "UPDATE students SET roll_no = ?, name = ?, father_name = ?, mother_name = ?, "
+                    "course = ?, branch = ?, phone = ?, address = ? WHERE id = ?",
                     [data[f] for f in FIELDS] + [student_id],
                 )
                 conn.commit()
@@ -174,12 +177,10 @@ def edit_student(student_id):
         conn.close()
         for e in errors:
             flash(e, "error")
-        return render_template("form.html", student=data,
-                               title="Edit Student", action=action)
+        return render_template("form.html", student=data, title="Edit Student", action=action)
 
     conn.close()
-    return render_template("form.html", student=student,
-                           title="Edit Student", action=action)
+    return render_template("form.html", student=student, title="Edit Student", action=action)
 
 
 @app.route("/delete/<int:student_id>", methods=["POST"])
@@ -193,7 +194,7 @@ def delete_student(student_id):
     return redirect(url_for("admin_list"))
 
 
-# Runs on both local and Render
+# Server start hote hi table check/update ho jaati hai
 init_db()
 
 if __name__ == "__main__":
