@@ -8,7 +8,18 @@ app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")  # Apna password yahan badlo
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "students.db")
 
-FIELDS = ["roll_no", "name", "father_name", "mother_name", "course", "branch", "phone", "address"]
+# Yahan branch aur year ki list badal sakte ho
+BRANCHES = ["Computer Science", "Electronics", "Electrical", "Mechanical", "Civil"]
+YEARS = {
+    "1st Year": ["1st Semester", "2nd Semester"],
+    "2nd Year": ["3rd Semester", "4th Semester"],
+    "3rd Year": ["5th Semester", "6th Semester"],
+    "4th Year": ["7th Semester", "8th Semester"],
+}
+ALL_SEMESTERS = [s for sems in YEARS.values() for s in sems]
+
+FIELDS = ["roll_no", "name", "father_name", "mother_name", "course",
+          "branch", "year", "semester", "phone", "address"]
 LABELS = {
     "roll_no": "Roll Number",
     "name": "Full Name",
@@ -16,6 +27,8 @@ LABELS = {
     "mother_name": "Mother's Name",
     "course": "Course",
     "branch": "Branch",
+    "year": "Year",
+    "semester": "Semester",
     "phone": "Phone Number",
     "address": "Address",
 }
@@ -28,7 +41,7 @@ def get_db():
 
 
 def init_db():
-    """Table banata hai aur agar naye columns chahiye to bina data hataye add karta hai."""
+    """Table banata hai. Naye columns ho to bina data hataye add karta hai."""
     conn = get_db()
     conn.execute("""
         CREATE TABLE IF NOT EXISTS students (
@@ -51,8 +64,18 @@ def get_form_data(form):
 
 def validate_student(data):
     errors = [f"{LABELS[f]} is required." for f in FIELDS if not data[f]]
+
     if data["phone"] and (not data["phone"].isdigit() or len(data["phone"]) != 10):
         errors.append("Phone number must be exactly 10 digits.")
+
+    if data["branch"] and data["branch"] not in BRANCHES:
+        errors.append("Please select a valid branch.")
+
+    if data["year"] and data["year"] not in YEARS:
+        errors.append("Please select a valid year.")
+    elif data["year"] and data["semester"] not in YEARS[data["year"]]:
+        errors.append("Semester does not belong to the selected year.")
+
     return errors
 
 
@@ -104,14 +127,42 @@ def admin_logout():
 @login_required
 def admin_list():
     q = request.args.get("q", "").strip()
+    branch = request.args.get("branch", "")
+    year = request.args.get("year", "")
+    semester = request.args.get("semester", "")
+
+    sql = "SELECT * FROM students WHERE (name LIKE ? OR roll_no LIKE ?)"
+    params = [f"%{q}%", f"%{q}%"]
+    if branch:
+        sql += " AND branch = ?"
+        params.append(branch)
+    if year:
+        sql += " AND year = ?"
+        params.append(year)
+    if semester:
+        sql += " AND semester = ?"
+        params.append(semester)
+    sql += " ORDER BY roll_no"
+
     conn = get_db()
-    students = conn.execute(
-        "SELECT * FROM students WHERE name LIKE ? OR roll_no LIKE ? ORDER BY roll_no",
-        (f"%{q}%", f"%{q}%"),
-    ).fetchall()
+    students = conn.execute(sql, params).fetchall()
     total = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    branch_counts = {r["branch"]: r["cnt"] for r in conn.execute(
+        "SELECT branch, COUNT(*) AS cnt FROM students GROUP BY branch")}
+    year_counts = {r["year"]: r["cnt"] for r in conn.execute(
+        "SELECT year, COUNT(*) AS cnt FROM students GROUP BY year")}
+    semester_counts = {r["semester"]: r["cnt"] for r in conn.execute(
+        "SELECT semester, COUNT(*) AS cnt FROM students GROUP BY semester")}
     conn.close()
-    return render_template("index.html", students=students, total=total, q=q)
+
+    return render_template(
+        "index.html",
+        students=students, total=total, q=q,
+        branch=branch, year=year, semester=semester,
+        branches=BRANCHES, years=YEARS, all_semesters=ALL_SEMESTERS,
+        branch_counts=branch_counts, year_counts=year_counts,
+        semester_counts=semester_counts,
+    )
 
 
 @app.route("/add", methods=["GET", "POST"])
@@ -124,8 +175,8 @@ def add_student():
             conn = get_db()
             try:
                 conn.execute(
-                    "INSERT INTO students (roll_no, name, father_name, mother_name, course, branch, phone, address) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO students (roll_no, name, father_name, mother_name, course, "
+                    "branch, year, semester, phone, address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [data[f] for f in FIELDS],
                 )
                 conn.commit()
@@ -138,11 +189,11 @@ def add_student():
 
         for e in errors:
             flash(e, "error")
-        return render_template("form.html", student=data,
-                               title="Add New Student", action=url_for("add_student"))
+        return render_template("form.html", student=data, title="Add New Student",
+                               action=url_for("add_student"), years=YEARS, branches=BRANCHES)
 
-    return render_template("form.html", student={},
-                           title="Add New Student", action=url_for("add_student"))
+    return render_template("form.html", student={}, title="Add New Student",
+                           action=url_for("add_student"), years=YEARS, branches=BRANCHES)
 
 
 @app.route("/edit/<int:student_id>", methods=["GET", "POST"])
@@ -164,7 +215,7 @@ def edit_student(student_id):
             try:
                 conn.execute(
                     "UPDATE students SET roll_no = ?, name = ?, father_name = ?, mother_name = ?, "
-                    "course = ?, branch = ?, phone = ?, address = ? WHERE id = ?",
+                    "course = ?, branch = ?, year = ?, semester = ?, phone = ?, address = ? WHERE id = ?",
                     [data[f] for f in FIELDS] + [student_id],
                 )
                 conn.commit()
@@ -177,10 +228,12 @@ def edit_student(student_id):
         conn.close()
         for e in errors:
             flash(e, "error")
-        return render_template("form.html", student=data, title="Edit Student", action=action)
+        return render_template("form.html", student=data, title="Edit Student", action=action,
+                               years=YEARS, branches=BRANCHES)
 
     conn.close()
-    return render_template("form.html", student=student, title="Edit Student", action=action)
+    return render_template("form.html", student=student, title="Edit Student", action=action,
+                           years=YEARS, branches=BRANCHES)
 
 
 @app.route("/delete/<int:student_id>", methods=["POST"])
